@@ -29,11 +29,11 @@ An interactive 3D WebGL romantic typography experience built with **React**, **T
   2. A curved Bezier stem, calyx, and 3 green stem leaves unfold in sync with the stem growth.
   3. The red bud and 5 sepals form together; once collection reaches the top, the sepals shift to green and open right ahead of the red rose petals (`0.1s` offset) in one unbroken flow.
 - **Milky Way Cosmic Backdrop & Post-Processing:** Volumetric procedural Milky Way / nebula starfield (`GalaxyBackground`), 750 additive drifting stardust motes (`ParticleSystem`), soft bloom, and vignette (`EffectComposer`).
-- **Real-Time Mode Morphing:** Smooth `0.85s` GPU crossfade transitions between:
-  - **Flower Mode** (replays the rose growth animation when returning from text modes)
-  - **Sorry Mode** (`SORRY` / `MAMMAM` + pleading face `🥺` in matching rose crimson)
-  - **Love You Mode** (`Love you` + glossy red heart `❤️`)
-  - **Custom Text & Emoji Mode** (ping-pong GPU float textures so consecutive custom phrases morph directly from one into the next)
+- **3D Bold Extruded Morphing & Particle Blast Transitions:** Every command change (`Flower`, `Sorry`, `Love You`, or custom `Type anything`) triggers an explosive 3D radial particle blast (`uBlast`) before snapping cleanly into the target formation with automatic aspect-ratio zoom framing:
+  - **Flower Mode** (blasts existing text into cosmic sparks and replays the rose growth animation)
+  - **Sorry Mode** (`SORRY` / `MAMMAM` + pleading face `🥺` in bold 3D extruded rose crimson)
+  - **Love You Mode** (`Love you` + glossy 3D red heart `❤️`)
+  - **Custom Text & Emoji Mode** (ping-pong GPU float textures so consecutive custom phrases blast and reform cleanly from one into the next)
 - **Live Voice Control (Web Speech API):** Continuously listens in real time and switches modes as soon as you say *"flower"* / *"rose"* / *"bloom"*, *"sorry"*, or *"love you"*.
 - **Translucent D-Pad, Zoom & 360° Controls:** Move the flower or morphed text smoothly up, down, left, or right; zoom in/out; or toggle continuous pause-free `360°` random rotation for both the rose and galaxy backdrop.
 
@@ -182,8 +182,8 @@ The-LOVE-Which-She-Deserve/
    All script-specific `.woff2` subsets listed in `src/fonts/manifest.json` are loaded via the `FontFace` API and painted onto an offscreen texture atlas with thin black stroke outlines so every character stays legible against bright cosmic bloom.
 2. **Procedural Rose Construction (`petalCoordinates.js`, `TypographyFlower.jsx`)**  
    Every instanced sentence quad stores birth time, stem attachment point, calyx curvature, sepal drop factor, and petal curl coordinates. On smaller viewports (`< 700px`), sentence density scales to `0.6` automatically for smooth mobile framerates.
-3. **Shader-Driven Growth & Text Morphing (`wordShaders.js`, `sorryTargets.js`)**  
-   Instead of rebuilding geometry on mode switches, target positions and RGB gradients for `"SORRY MAMMAM 🥺"`, `"Love you ❤️"`, and two ping-pong custom slots (`uCustomA` / `uCustomB`) live in `256×256` `RGBA` `FloatType` `DataTexture`s. GSAP animates shader uniforms so particles glide smoothly from rose petals into crisp scanline-ordered typography (and from one custom phrase straight into the next).
+3. **Shader-Driven Growth, 3D Bold Extrusion & Particle Blast (`wordShaders.js`, `sorryTargets.js`)**  
+   Instead of rebuilding geometry on mode switches, bold 3D extruded particle volumes (`Z ∈ [-0.32, +0.24]` with rim wall thickness and bevel lighting) and tight bounding boxes for `"SORRY MAMMAM 🥺"`, `"Love you ❤️"`, and two ping-pong custom slots (`uCustomA` / `uCustomB`) live in `256×256` `RGBA` `FloatType` `DataTexture`s. GSAP drives a universal `uBlast` radial burst + `CameraController` frustum-fit auto-zoom so particles explode across 3D space and assemble sharply into the next 3D formation.
 4. **Milky Way & Camera System (`GalaxyBackground.jsx`, `CameraController.jsx`)**  
    A full-sphere custom nebula/Milky Way shader and additive stardust field surround the subject, while `CameraController` handles smooth 360° random drift alongside user orbit, zoom, and translucent directional offset controls.
 

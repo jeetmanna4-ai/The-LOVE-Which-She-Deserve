@@ -81,12 +81,16 @@ function drawGlossyRedHeart(ctx, cx, cy, r) {
 }
 
 /**
- * Sample pixels in clean scanline order; when erodeX > 0, require left/right neighbors to also be opaque
- * so horizontal sentence quads never overhang letter outlines or blur hollow letter counters.
+ * Sample pixels in clean scanline order and compute 2D silhouette edge + top-left bevel factor
+ * so 3D extrusion builds crisp solid walls around every bold letter and emoji.
  */
-function sampleRegion(data, W, x0, y0, x1, y1, erodeX = 0) {
+function sampleRegion(data, W, H, x0, y0, x1, y1, erodeX = 0) {
   const pts = []
   const step = 2
+  const alphaAt = (px, py) => {
+    if (px < 0 || px >= W || py < 0 || py >= H) return 0
+    return data[(py * W + px) * 4 + 3]
+  }
   for (let y = y0; y < y1; y += step) {
     for (let x = x0 + erodeX; x < x1 - erodeX; x += step) {
       const idx = (y * W + x) * 4
@@ -96,7 +100,21 @@ function sampleRegion(data, W, x0, y0, x1, y1, erodeX = 0) {
         const rIdx = (y * W + (x + erodeX)) * 4
         if (data[lIdx + 3] <= 90 || data[rIdx + 3] <= 90) continue
       }
-      pts.push([x, y, data[idx] / 255, data[idx + 1] / 255, data[idx + 2] / 255])
+      const nearEmpty =
+        alphaAt(x - 4, y) < 110 ||
+        alphaAt(x + 4, y) < 110 ||
+        alphaAt(x, y - 4) < 110 ||
+        alphaAt(x, y + 4) < 110
+      const midRim =
+        nearEmpty ||
+        alphaAt(x - 7, y) < 110 ||
+        alphaAt(x + 7, y) < 110 ||
+        alphaAt(x, y - 7) < 110 ||
+        alphaAt(x, y + 7) < 110
+      const rim = nearEmpty ? 1.0 : midRim ? 0.55 : 0.0
+      // Top-left bevel illumination: positive when upper-left neighbor is outside & lower-right is inside
+      const bevel = ((alphaAt(x + 3, y + 3) - alphaAt(x - 3, y - 3)) / 255)
+      pts.push([x, y, data[idx] / 255, data[idx + 1] / 255, data[idx + 2] / 255, rim, bevel])
     }
   }
   return pts
@@ -120,7 +138,7 @@ function getScratchCanvas(W, H) {
   return _sharedCanvas
 }
 
-function renderPhraseAndEmoji(count, { phrase, lines, emoji, fontSize, emojiX, maxTextW = 720, emojiR = 104, textShare, seed, gradientStops, fallbackFn, forceVectorEmoji = false, boldTrack = 0.07 }) {
+function renderPhraseAndEmoji(count, { phrase, lines, emoji, fontSize, emojiX, maxTextW = 720, emojiR = 104, textShare, seed, gradientStops, fallbackFn, forceVectorEmoji = false, boldTrack = 0.09 }) {
   const W = 1280
   const H = 520
   const canvas = getScratchCanvas(W, H)
@@ -140,6 +158,9 @@ function renderPhraseAndEmoji(count, { phrase, lines, emoji, fontSize, emojiX, m
   let minPx = fontSize || 160
   if (hasText) {
     ctx.textAlign = 'center'
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = textGrad
     const cx = hasEmoji ? 42 + maxTextW * 0.5 : W * 0.5
     const drawLines = lines && lines.length ? lines : [{ text: phrase, size: fontSize }]
     const countL = drawLines.length
@@ -155,6 +176,8 @@ function renderPhraseAndEmoji(count, { phrase, lines, emoji, fontSize, emojiX, m
         px *= 0.90
       }
       minPx = Math.min(minPx, px)
+      ctx.lineWidth = Math.max(3.5, px * 0.055)
+      ctx.strokeText(ln.text, cx, yStart + idx * yStep)
       ctx.fillText(ln.text, cx, yStart + idx * yStep)
     })
   }
@@ -177,7 +200,7 @@ function renderPhraseAndEmoji(count, { phrase, lines, emoji, fontSize, emojiX, m
     }
 
     let img = ctx.getImageData(0, 0, W, H)
-    emojiPts = sampleRegion(img.data, W, splitX + 5, 20, W - 12, H - 20, 2)
+    emojiPts = sampleRegion(img.data, W, H, splitX + 5, 20, W - 12, H - 20, 1)
 
     let hasColor = false
     for (let i = 0; i < emojiPts.length; i++) {
@@ -188,17 +211,17 @@ function renderPhraseAndEmoji(count, { phrase, lines, emoji, fontSize, emojiX, m
       ctx.clearRect(splitX, 0, W - splitX, H)
       fallbackFn(ctx, ex, ey - 4, emojiR)
       img = ctx.getImageData(0, 0, W, H)
-      emojiPts = sampleRegion(img.data, W, splitX + 5, 20, W - 12, H - 20, 3)
+      emojiPts = sampleRegion(img.data, W, H, splitX + 5, 20, W - 12, H - 20, 1)
     }
   }
 
   let textPts = []
   if (hasText) {
     const img = ctx.getImageData(0, 0, W, H)
-    const erode = minPx >= 120 ? 3 : minPx >= 82 ? 2 : 1
-    textPts = sampleRegion(img.data, W, 16, 20, splitX, H - 20, erode)
+    const erode = minPx >= 135 ? 1 : 0
+    textPts = sampleRegion(img.data, W, H, 16, 20, splitX, H - 20, erode)
     if (textPts.length < 380) {
-      textPts = sampleRegion(img.data, W, 16, 20, splitX, H - 20, 1)
+      textPts = sampleRegion(img.data, W, H, 16, 20, splitX, H - 20, 0)
     }
   }
 
@@ -230,14 +253,37 @@ function renderPhraseAndEmoji(count, { phrase, lines, emoji, fontSize, emojiX, m
   const centerY = 4.7
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
 
+  const zFront = 0.24
+  const zBack = -0.32
+
   for (let i = 0; i < count; i++) {
     const pt = i < textQuota ? textSlots[i] : emojiSlots[i - textQuota]
     if (!pt) continue
-    const wx = (pt[0] - W * 0.5) * scaleX + (rnd() - 0.5) * 0.004
-    const wy = centerY + (H * 0.5 - pt[1]) * scaleY + (rnd() - 0.5) * 0.004
-    const wz = (rnd() - 0.5) * 0.09
+    const rim = pt[5] ?? 0
+    const bevel = pt[6] ?? 0
+    const layer = rnd()
+
+    // Build genuine 3D extruded volume: front bevel face, dense silhouette side walls, and solid back
+    let wz
+    if (rim > 0.75) {
+      // Edge silhouette particles extrude deeply from back to front to form solid 3D letter walls
+      wz = layer < 0.24 ? zFront - layer * 0.08 : zBack + ((layer - 0.24) / 0.76) * (zFront - zBack)
+    } else if (rim > 0.3) {
+      wz = layer < 0.56 ? zFront - (rnd() * 0.06) : zBack + rnd() * (zFront - zBack - 0.06)
+    } else {
+      wz = layer < 0.74 ? zFront - rnd() * 0.07 : zBack + rnd() * 0.08
+    }
+
+    const zNorm = (wz - zBack) / (zFront - zBack) // 0 = deep back, 1 = front face
+    // 3D depth shading + top-left bevel specular highlight
+    const depthShade = zNorm < 0.78 ? 0.32 + 0.48 * (zNorm / 0.78) : 1.0 + bevel * 0.24
+    const wx = (pt[0] - W * 0.5) * scaleX + (rnd() - 0.5) * 0.005
+    const wy = centerY + (H * 0.5 - pt[1]) * scaleY + (rnd() - 0.5) * 0.005
     positions.set([wx, wy, wz], i * 3)
-    colors.set([sr(pt[2]), sr(pt[3]), sr(pt[4])], i * 3)
+    const cr = Math.min(1, sr(pt[2]) * depthShade + (zNorm > 0.88 && bevel > 0.12 ? 0.12 * bevel : 0))
+    const cg = Math.min(1, sr(pt[3]) * depthShade + (zNorm > 0.88 && bevel > 0.12 ? 0.05 * bevel : 0))
+    const cb = Math.min(1, sr(pt[4]) * depthShade + (zNorm > 0.88 && bevel > 0.12 ? 0.06 * bevel : 0))
+    colors.set([cr, cg, cb], i * 3)
     if (wx < minX) minX = wx
     if (wx > maxX) maxX = wx
     if (wy < minY) minY = wy

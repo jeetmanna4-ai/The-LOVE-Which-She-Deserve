@@ -9,7 +9,7 @@ const vertex = /* glsl */ `
   attribute vec4 iPos0, iPos1, iTan0, iTan1, iNrm0, iNrm1, iHinge;
   attribute vec4 iUV, iShape, iFrom, iColor, iMeta;
 
-  uniform float uTime, uGrow, uAssemble, uBudScale, uBloom, uLeaf, uLeafOpen, uSepal, uSepalOpen, uSway, uSorry, uLove, uCustomA, uCustomB;
+  uniform float uTime, uGrow, uAssemble, uBudScale, uBloom, uLeaf, uLeafOpen, uSepal, uSepalOpen, uSway, uSorry, uLove, uCustomA, uCustomB, uBlast;
   uniform vec3 uB0, uB1, uB2, uB3, uHeadBase, uHeadAxis;
   uniform sampler2D uLovePosTex, uLoveColTex, uCustomAPosTex, uCustomAColTex, uCustomBPosTex, uCustomBColTex;
 
@@ -166,15 +166,46 @@ const vertex = /* glsl */ `
       vec3 planarDrift = vec3(sin(seed * 47.0), cos(seed * 31.0), 0.0) * (flowerEdge * 0.14);
       vec3 morphBase = mix(pos, morphTarget, s) + planarDrift;
 
+      // Bolder 3D quads with extruded side-wall volumetric fill so text reads as solid 3D from every angle
       float aspect = min(len / max(h, 0.001), 4.2);
-      float morphH = mix(0.0115, 0.0102, clamp(uCustomA + uCustomB, 0.0, 1.0));
-      vec3 morphQuad = vec3(p.x * aspect * morphH, p.y * morphH, 0.0);
+      float morphH = mix(0.0138, 0.0126, clamp(uCustomA + uCustomB, 0.0, 1.0));
+      float depthFactor = clamp((mPos.z + 0.32) / 0.56, 0.0, 1.0);
+      vec3 flatQuad = vec3(p.x * aspect * morphH, p.y * morphH, 0.0);
+      vec3 billQuad = (camRight * p.x * aspect * morphH + camUp * p.y * morphH);
+      vec3 morphQuad = mix(billQuad * 1.05, flatQuad, smoothstep(0.65, 0.92, depthFactor));
       wp = mix(wp, morphBase + morphQuad, s);
-      vVis = mix(vVis, 1.0, smoothstep(0.02, 0.2, s));
+      vVis = mix(vVis, 1.0, smoothstep(0.02, 0.18, s));
       vFly = mix(vFly, 0.0, s);
       vElec = mix(vElec, 0.0, s);
-      vSelfGlow = mix(vSelfGlow, 0.04, s);
-      vColor = mix(vColor, mCol * 1.15, s);
+      vSelfGlow = mix(vSelfGlow, mix(0.02, 0.075, depthFactor), s);
+      // 3D front specular rim vs deeper shadow extrusion body
+      float bevelRim = smoothstep(0.76, 1.0, depthFactor);
+      vec3 lit3D = mCol * mix(0.88, 1.24, bevelRim) + vec3(0.18, 0.05, 0.06) * bevelRim;
+      vColor = mix(vColor, lit3D, s);
+    }
+
+    // ---- Universal radial cosmic blast on every command change before assembling target shape
+    if (uBlast > 0.001) {
+      float b = clamp(uBlast, 0.0, 1.0);
+      vec3 rndDir = normalize(vec3(
+        sin(seed * 91.7 + 1.1),
+        cos(seed * 53.3 + 2.4) * 0.85,
+        sin(seed * 127.9 + 0.7)
+      ) + vec3(1e-4));
+      vec3 fromC = wp - vec3(0.0, 4.35, 0.0);
+      vec3 radial = length(fromC) > 0.02 ? normalize(fromC) : rndDir;
+      vec3 burstDir = normalize(mix(radial, rndDir, 0.56));
+      float burstDist = (2.1 + 5.8 * fract(seed * 17.3 + iFrom.w * 3.1)) * b;
+      vec3 swirlBurst = vec3(
+        cos(seed * 37.0 + b * 4.8),
+        sin(seed * 29.0 + b * 3.9),
+        sin(seed * 41.0 - b * 4.4)
+      ) * (0.85 * b);
+      wp += burstDir * burstDist + swirlBurst;
+      vVis = max(vVis, smoothstep(0.015, 0.14, b));
+      vFly = max(vFly, b);
+      vElec = max(vElec, b * 0.94);
+      vNeon = mix(vNeon, mix(vec3(1.0, 0.14, 0.2), vec3(1.0, 0.8, 0.44), fract(seed * 11.3)), b);
     }
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(wp, 1.0);

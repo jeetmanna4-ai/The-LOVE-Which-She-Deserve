@@ -23,13 +23,15 @@ function Lighting() {
 export default function Experience({ atlas, flower, playId, mode, customVer = 0, auto360, moveRef, zoomDirRef }) {
   const [free, setFree] = useState(false)
   const prevModeRef = useRef(mode)
+  const prevCustomVerRef = useRef(customVer)
   const tlRef = useRef(null)
+  const transitionTlRef = useRef(null)
   const subjectRef = useRef()
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 }, uGrow: { value: 0 }, uAssemble: { value: 0 }, uBudScale: { value: 0.24 },
       uBloom: { value: 0 }, uLeaf: { value: 0 }, uLeafOpen: { value: 0 }, uSepal: { value: 0 }, uSepalOpen: { value: 0 }, uSway: { value: 0 }, uDust: { value: 0 },
-      uSorry: { value: 0 }, uLove: { value: 0 }, uCustomA: { value: 0 }, uCustomB: { value: 0 },
+      uSorry: { value: 0 }, uLove: { value: 0 }, uCustomA: { value: 0 }, uCustomB: { value: 0 }, uBlast: { value: 0 },
       uB0: { value: STEM.P0 }, uB1: { value: STEM.P1 }, uB2: { value: STEM.P2 }, uB3: { value: STEM.P3 },
       uHeadBase: { value: flower.headBase }, uHeadAxis: { value: flower.headAxis },
     }),
@@ -39,6 +41,8 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
 
   useLayoutEffect(() => {
     setFree(false)
+    uniforms.uBlast.value = 0
+    transitionTlRef.current?.kill()
     const tl = createGrowthTimeline(uniforms, cam, { onComplete: () => setFree(true) })
     tlRef.current = tl
     // dev helpers: ?seek=12 jumps into the growth, &pause freezes it there
@@ -49,6 +53,8 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
       if (q.has('pause')) tl.pause()
     }
     return () => {
+      transitionTlRef.current?.kill()
+      transitionTlRef.current = null
       tl.kill()
       tlRef.current = null
     }
@@ -56,45 +62,49 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
 
   useEffect(() => {
     const prev = prevModeRef.current
+    const prevVer = prevCustomVerRef.current
     prevModeRef.current = mode
+    prevCustomVerRef.current = customVer
 
-    // Real-time snappy smooth crossfade matching Sorry <-> Love You for every mode and consecutive custom text
+    const hasCommandSwitch = prev !== mode || (mode === 'custom' && prevVer !== customVer)
+    if (!hasCommandSwitch) return
+
+    transitionTlRef.current?.kill()
     const useSlotA = customVer % 2 === 1
-    gsap.to(uniforms.uSorry, {
-      value: mode === 'sorry' ? 1 : 0,
-      duration: 0.85,
-      ease: 'power2.out',
-      overwrite: 'auto',
-    })
-    gsap.to(uniforms.uLove, {
-      value: mode === 'love' ? 1 : 0,
-      duration: 0.85,
-      ease: 'power2.out',
-      overwrite: 'auto',
-    })
-    gsap.to(uniforms.uCustomA, {
-      value: mode === 'custom' && useSlotA ? 1 : 0,
-      duration: 0.85,
-      ease: 'power2.out',
-      overwrite: 'auto',
-    })
-    gsap.to(uniforms.uCustomB, {
-      value: mode === 'custom' && !useSlotA ? 1 : 0,
-      duration: 0.85,
-      ease: 'power2.out',
-      overwrite: 'auto',
-    })
 
-    // When switching back from "sorry", "i love you", or custom text to "flower", smoothly replay the flower growth animation
-    if (mode === 'flower' && prev !== 'flower') {
-      setFree(true)
-      tlRef.current?.kill()
-      const dustNow = uniforms.uDust.value
-      const dummyCam = {}
-      const tl = createGrowthTimeline(uniforms, dummyCam, { onComplete: () => setFree(true) })
-      uniforms.uDust.value = dustNow
-      tl.play(0)
-      tlRef.current = tl
+    // Universal particle blast -> reform transition on every command switch
+    const trans = gsap.timeline({ defaults: { overwrite: 'auto' } })
+    transitionTlRef.current = trans
+
+    trans.to(uniforms.uBlast, { value: 1, duration: 0.42, ease: 'power2.out' }, 0)
+
+    const targetMorph = {
+      uSorry: mode === 'sorry' ? 1 : 0,
+      uLove: mode === 'love' ? 1 : 0,
+      uCustomA: mode === 'custom' && useSlotA ? 1 : 0,
+      uCustomB: mode === 'custom' && !useSlotA ? 1 : 0,
+    }
+    for (const [k, val] of Object.entries(targetMorph)) {
+      trans.to(uniforms[k], { value: val, duration: 0.52, ease: 'power2.inOut' }, 0.24)
+    }
+
+    if (mode === 'flower') {
+      trans.call(() => {
+        setFree(true)
+        tlRef.current?.kill()
+        const dustNow = uniforms.uDust.value
+        const dummyCam = {}
+        const tl = createGrowthTimeline(uniforms, dummyCam, { onComplete: () => setFree(true) })
+        uniforms.uDust.value = dustNow
+        tl.play(0)
+        tlRef.current = tl
+      }, null, 0.26)
+    }
+
+    trans.to(uniforms.uBlast, { value: 0, duration: 1.05, ease: 'power3.out' }, 0.44)
+
+    return () => {
+      trans.kill()
     }
   }, [mode, customVer, uniforms])
 

@@ -62,7 +62,7 @@ export default function CameraController({ cam, uniforms, flower, free, playId, 
     if (modeChanged || (mode === 'custom' && verChanged)) {
       prevModeRef.current = mode
       prevCustomVerRef.current = customVer
-      resetTimerRef.current = 1.0
+      resetTimerRef.current = 1.45
       setUserControlled(true)
       if (moveRef?.current) {
         moveRef.current.x = 0
@@ -145,7 +145,8 @@ export default function CameraController({ cam, uniforms, flower, free, playId, 
             stdTargetX = b.centerX
             stdTargetY = b.centerY - 0.12
           }
-          const stdPhi = (mode === 'flower' ? 75 : 90) * DEG
+          const stdPhi = (mode === 'flower' ? 75 : 83) * DEG
+          const stdTheta = 10 * DEG
           const k = 1 - Math.exp(-safeDt * 6.5)
 
           tmp.set(stdTargetX, stdTargetY, 0)
@@ -153,13 +154,13 @@ export default function CameraController({ cam, uniforms, flower, free, playId, 
           spherical.radius = THREE.MathUtils.lerp(spherical.radius, stdDist, k)
           spherical.phi = THREE.MathUtils.lerp(spherical.phi, stdPhi, k)
           if (mode !== 'flower') {
-            const dTheta = Math.atan2(Math.sin(0 - spherical.theta), Math.cos(0 - spherical.theta))
+            const dTheta = Math.atan2(Math.sin(stdTheta - spherical.theta), Math.cos(stdTheta - spherical.theta))
             spherical.theta += dTheta * k
           }
           const doneTarget = controls.current.target.distanceTo(tmp) < 0.03
           const doneDist = Math.abs(spherical.radius - stdDist) < 0.05
           const donePhi = Math.abs(spherical.phi - stdPhi) < 0.015
-          const doneTheta = mode === 'flower' || Math.abs(Math.atan2(Math.sin(spherical.theta), Math.cos(spherical.theta))) < 0.02
+          const doneTheta = mode === 'flower' || Math.abs(Math.atan2(Math.sin(stdTheta - spherical.theta), Math.cos(stdTheta - spherical.theta))) < 0.02
           if (doneTarget && doneDist && donePhi && doneTheta) resetTimerRef.current = 0
         } else if ((free || userControlled) && auto360 && mode === 'flower') {
           // Continuous pause-free random 360° movement around the flower
