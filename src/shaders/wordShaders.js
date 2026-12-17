@@ -182,6 +182,7 @@ const vertex = /* glsl */ `
       float bevelRim = smoothstep(0.76, 1.0, depthFactor);
       vec3 lit3D = mCol * mix(0.88, 1.24, bevelRim) + vec3(0.18, 0.05, 0.06) * bevelRim;
       vColor = mix(vColor, lit3D, s);
+      vNeon = mix(vNeon, mCol * 1.38, s);
     }
 
     // ---- Universal radial cosmic blast on every command change before assembling target shape
@@ -203,9 +204,10 @@ const vertex = /* glsl */ `
       ) * (0.85 * b);
       wp += burstDir * burstDist + swirlBurst;
       vVis = max(vVis, smoothstep(0.015, 0.14, b));
-      vFly = max(vFly, b);
-      vElec = max(vElec, b * 0.94);
-      vNeon = mix(vNeon, mix(vec3(1.0, 0.14, 0.2), vec3(1.0, 0.8, 0.44), fract(seed * 11.3)), b);
+      vFly = max(vFly, b * 0.52);
+      vElec = max(vElec, b * 0.36);
+      // Keep blast glow strictly synchronized with each particle's own text/flower color
+      vNeon = mix(vNeon, vColor * 1.35, 0.55 * b);
     }
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(wp, 1.0);
@@ -243,8 +245,8 @@ export const solidFragment = fragHead + /* glsl */ `
     // thin black border outline on all text glyphs while keeping macro morph text crisp
     float fillMask = smoothstep(0.18, 0.72, tex.r / max(tex.a, 0.05));
     float onFlower = clamp(vSelfGlow / 0.11, 0.0, 1.0);
-    vec3 col = vColor * (1.04 + 0.45 * vFly) + vec3(1.0, 0.9, 0.75) * 0.1 * vFly;
-    col = mix(col, vNeon * 1.48, vElec * 0.92);
+    vec3 col = vColor * (1.04 + 0.38 * vFly);
+    col = mix(col, vNeon * 1.42, vElec * 0.85);
     col *= mix(mix(0.42, 0.05, onFlower), 1.0, fillMask);
     gl_FragColor = vec4(col, cov);
   }

@@ -84,8 +84,10 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
       uCustomA: mode === 'custom' && useSlotA ? 1 : 0,
       uCustomB: mode === 'custom' && !useSlotA ? 1 : 0,
     }
+    const morphStart = mode === 'flower' ? 0.16 : 0.22
+    const morphDur = mode === 'flower' ? 0.96 : 0.56
     for (const [k, val] of Object.entries(targetMorph)) {
-      trans.to(uniforms[k], { value: val, duration: 0.52, ease: 'power2.inOut' }, 0.24)
+      trans.to(uniforms[k], { value: val, duration: morphDur, ease: 'power2.inOut' }, morphStart)
     }
 
     if (mode === 'flower') {
@@ -98,7 +100,7 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
         uniforms.uDust.value = dustNow
         tl.play(0)
         tlRef.current = tl
-      }, null, 0.26)
+      }, null, 0.18)
     }
 
     trans.to(uniforms.uBlast, { value: 0, duration: 1.05, ease: 'power3.out' }, 0.44)
