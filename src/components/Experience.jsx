@@ -31,7 +31,7 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
     () => ({
       uTime: { value: 0 }, uGrow: { value: 0 }, uAssemble: { value: 0 }, uBudScale: { value: 0.24 },
       uBloom: { value: 0 }, uLeaf: { value: 0 }, uLeafOpen: { value: 0 }, uSepal: { value: 0 }, uSepalOpen: { value: 0 }, uSway: { value: 0 }, uDust: { value: 0 },
-      uSorry: { value: 0 }, uLove: { value: 0 }, uCustomA: { value: 0 }, uCustomB: { value: 0 }, uBlast: { value: 0 },
+      uSorry: { value: 0 }, uLove: { value: 0 }, uCustomA: { value: 0 }, uCustomB: { value: 0 }, uBlast: { value: 0 }, uTextCarry: { value: 0 },
       uB0: { value: STEM.P0 }, uB1: { value: STEM.P1 }, uB2: { value: STEM.P2 }, uB3: { value: STEM.P3 },
       uHeadBase: { value: flower.headBase }, uHeadAxis: { value: flower.headAxis },
     }),
@@ -42,6 +42,7 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
   useLayoutEffect(() => {
     setFree(false)
     uniforms.uBlast.value = 0
+    uniforms.uTextCarry.value = 0
     transitionTlRef.current?.kill()
     const tl = createGrowthTimeline(uniforms, cam, { onComplete: () => setFree(true) })
     tlRef.current = tl
@@ -74,14 +75,14 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
     const toFlower = mode === 'flower'
     if (toFlower) tlRef.current?.kill()
 
-    // Continuous gap-free particle blast -> immediate reform flow on every command switch
+    // Continuous gap-free particle blast -> bottom pool collection -> bottom-up flower growth
     const trans = gsap.timeline({
       defaults: { overwrite: 'auto' },
       onComplete: () => { if (toFlower) setFree(true) },
     })
     transitionTlRef.current = trans
 
-    trans.to(uniforms.uBlast, { value: 1, duration: 0.4, ease: 'sine.out' }, 0)
+    trans.to(uniforms.uBlast, { value: 1, duration: 0.42, ease: 'sine.out' }, 0)
 
     const targetMorph = {
       uSorry: mode === 'sorry' ? 1 : 0,
@@ -89,8 +90,8 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
       uCustomA: mode === 'custom' && useSlotA ? 1 : 0,
       uCustomB: mode === 'custom' && !useSlotA ? 1 : 0,
     }
-    const morphStart = toFlower ? 0.15 : 0.18
-    const morphDur = toFlower ? 2.05 : 0.68
+    const morphStart = toFlower ? 0.16 : 0.18
+    const morphDur = toFlower ? 1.55 : 0.68
     for (const [k, val] of Object.entries(targetMorph)) {
       trans.to(uniforms[k], { value: val, duration: morphDur, ease: 'sine.inOut' }, morphStart)
     }
@@ -98,9 +99,11 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
     if (toFlower) {
       setFree(true)
       appendBlastToFlowerFlow(trans, uniforms)
+    } else {
+      uniforms.uTextCarry.value = 0
     }
 
-    trans.to(uniforms.uBlast, { value: 0, duration: toFlower ? 2.0 : 1.15, ease: 'power2.inOut' }, 0.4)
+    trans.to(uniforms.uBlast, { value: 0, duration: toFlower ? 1.5 : 1.15, ease: 'power2.inOut' }, 0.42)
 
     return () => {
       trans.kill()
