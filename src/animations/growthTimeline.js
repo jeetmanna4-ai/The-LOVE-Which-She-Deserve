@@ -32,3 +32,25 @@ export function createGrowthTimeline(u, cam, { onComplete } = {}) {
     .to(u.uSway, { value: 1, duration: 5.0, ease: 'sine.inOut' }, 15.0)
   return tl
 }
+
+/**
+ * Continuous pause-free collection & bloom when returning from any blasted text back to the flower.
+ * All blasted particles remain visible and stream seamlessly into stem, leaves, calyx, sepals, and petals.
+ */
+export function appendBlastToFlowerFlow(tl, u) {
+  const reset = {
+    uGrow: 0.06, uAssemble: 0, uBudScale: 0.24, uBloom: 0, uLeaf: 0, uLeafOpen: 0, uSepal: 0, uSepalOpen: 0, uSway: 0,
+  }
+  for (const [k, v] of Object.entries(reset)) u[k].value = v
+  u.uDust.value = 1
+
+  tl.to(u.uGrow, { value: 1, duration: 2.05, ease: 'sine.inOut' }, 0.18)
+    .to(u.uBudScale, { value: 1, duration: 2.05, ease: 'sine.inOut' }, 0.18)
+    .to(u.uAssemble, { value: 1, duration: 2.15, ease: 'sine.inOut' }, 0.22)
+    .to(u.uSepal, { value: 1, duration: 2.0, ease: 'sine.inOut' }, 0.35)
+    .to(u.uLeaf, { value: 1, duration: 1.85, ease: 'sine.inOut' }, 0.45)
+    .to(u.uLeafOpen, { value: 1, duration: 1.75, ease: 'sine.inOut' }, 0.75)
+    .to(u.uSepalOpen, { value: 1, duration: 1.55, ease: 'power1.out' }, 2.25)
+    .to(u.uBloom, { value: 1, duration: 6.2, ease: 'power1.out' }, 2.35)
+    .to(u.uSway, { value: 1, duration: 3.0, ease: 'sine.inOut' }, 5.5)
+}

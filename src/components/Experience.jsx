@@ -6,7 +6,7 @@ import TypographyFlower from './TypographyFlower'
 import GalaxyBackground from './GalaxyBackground'
 import ParticleSystem from './ParticleSystem'
 import CameraController from './CameraController'
-import { createGrowthTimeline } from '../animations/growthTimeline'
+import { createGrowthTimeline, appendBlastToFlowerFlow } from '../animations/growthTimeline'
 import { STEM } from '../utils/petalCoordinates'
 
 function Lighting() {
@@ -71,12 +71,17 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
 
     transitionTlRef.current?.kill()
     const useSlotA = customVer % 2 === 1
+    const toFlower = mode === 'flower'
+    if (toFlower) tlRef.current?.kill()
 
-    // Universal particle blast -> reform transition on every command switch
-    const trans = gsap.timeline({ defaults: { overwrite: 'auto' } })
+    // Continuous gap-free particle blast -> immediate reform flow on every command switch
+    const trans = gsap.timeline({
+      defaults: { overwrite: 'auto' },
+      onComplete: () => { if (toFlower) setFree(true) },
+    })
     transitionTlRef.current = trans
 
-    trans.to(uniforms.uBlast, { value: 1, duration: 0.42, ease: 'power2.out' }, 0)
+    trans.to(uniforms.uBlast, { value: 1, duration: 0.4, ease: 'sine.out' }, 0)
 
     const targetMorph = {
       uSorry: mode === 'sorry' ? 1 : 0,
@@ -84,26 +89,18 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
       uCustomA: mode === 'custom' && useSlotA ? 1 : 0,
       uCustomB: mode === 'custom' && !useSlotA ? 1 : 0,
     }
-    const morphStart = mode === 'flower' ? 0.16 : 0.22
-    const morphDur = mode === 'flower' ? 0.96 : 0.56
+    const morphStart = toFlower ? 0.15 : 0.18
+    const morphDur = toFlower ? 2.05 : 0.68
     for (const [k, val] of Object.entries(targetMorph)) {
-      trans.to(uniforms[k], { value: val, duration: morphDur, ease: 'power2.inOut' }, morphStart)
+      trans.to(uniforms[k], { value: val, duration: morphDur, ease: 'sine.inOut' }, morphStart)
     }
 
-    if (mode === 'flower') {
-      trans.call(() => {
-        setFree(true)
-        tlRef.current?.kill()
-        const dustNow = uniforms.uDust.value
-        const dummyCam = {}
-        const tl = createGrowthTimeline(uniforms, dummyCam, { onComplete: () => setFree(true) })
-        uniforms.uDust.value = dustNow
-        tl.play(0)
-        tlRef.current = tl
-      }, null, 0.18)
+    if (toFlower) {
+      setFree(true)
+      appendBlastToFlowerFlow(trans, uniforms)
     }
 
-    trans.to(uniforms.uBlast, { value: 0, duration: 1.05, ease: 'power3.out' }, 0.44)
+    trans.to(uniforms.uBlast, { value: 0, duration: toFlower ? 2.0 : 1.15, ease: 'power2.inOut' }, 0.4)
 
     return () => {
       trans.kill()
