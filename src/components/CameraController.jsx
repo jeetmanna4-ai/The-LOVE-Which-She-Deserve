@@ -71,7 +71,7 @@ export default function CameraController({ cam, uniforms, flower, free, playId, 
     if (modeChanged || (mode === 'custom' && verChanged)) {
       prevModeRef.current = mode
       prevCustomVerRef.current = customVer
-      resetTimerRef.current = mode === 'flower' ? 1.15 : 2.2
+      resetTimerRef.current = mode === 'flower' ? 2.6 : 2.2
       setUserControlled(true)
       if (moveRef?.current) {
         moveRef.current.x = 0
@@ -156,7 +156,7 @@ export default function CameraController({ cam, uniforms, flower, free, playId, 
           }
           const stdPhi = 83 * DEG
           const stdTheta = 10 * DEG
-          const k = 1 - Math.exp(-safeDt * (mode === 'flower' ? 4.8 : 3.4))
+          const k = 1 - Math.exp(-safeDt * (mode === 'flower' ? 2.6 : 3.4))
 
           tmp.set(stdTargetX, stdTargetY, 0)
           controls.current.target.lerp(tmp, k)

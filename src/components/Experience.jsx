@@ -81,11 +81,12 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
       uCustomB: mode === 'custom' && !useSlotA ? 1 : 0,
     }
 
-    // Uniform blast -> reform transaction across every switch (Flower <-> Text and Text <-> Text)
+    // Uniform blast -> reform transaction across every switch (slower realistic cadence when forming flower)
+    const toFlower = mode === 'flower'
     const trans = gsap.timeline({ defaults: { overwrite: 'auto' } })
     transitionTlRef.current = trans
 
-    if (mode === 'flower') {
+    if (toFlower) {
       setFree(true)
       tlRef.current?.kill()
       uniforms.uDust.value = 1
@@ -98,15 +99,15 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
       uniforms.uSepalOpen.value = 0
       uniforms.uBloom.value = 0
       uniforms.uSway.value = 1
-      trans.to(uniforms.uSepalOpen, { value: 1, duration: 1.4, ease: 'power1.out' }, 1.1)
-      trans.to(uniforms.uBloom, { value: 1, duration: 2.8, ease: 'power1.out' }, 1.2)
+      trans.to(uniforms.uSepalOpen, { value: 1, duration: 2.6, ease: 'power1.out' }, 2.3)
+      trans.to(uniforms.uBloom, { value: 1, duration: 5.4, ease: 'power1.out' }, 2.4)
     }
 
-    trans.to(uniforms.uBlast, { value: 1, duration: 0.65, ease: 'power2.out' }, 0)
+    trans.to(uniforms.uBlast, { value: 1, duration: toFlower ? 0.85 : 0.65, ease: 'power2.out' }, 0)
     for (const [k, val] of Object.entries(targetMorph)) {
-      trans.to(uniforms[k], { value: val, duration: 1.15, ease: 'power2.inOut' }, 0.38)
+      trans.to(uniforms[k], { value: val, duration: toFlower ? 2.1 : 1.15, ease: 'power2.inOut' }, toFlower ? 0.5 : 0.38)
     }
-    trans.to(uniforms.uBlast, { value: 0, duration: 1.65, ease: 'power3.out' }, 0.68)
+    trans.to(uniforms.uBlast, { value: 0, duration: toFlower ? 2.85 : 1.65, ease: 'power3.out' }, toFlower ? 0.9 : 0.68)
 
     return () => {
       trans.kill()
