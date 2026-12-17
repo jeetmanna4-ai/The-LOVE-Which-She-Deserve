@@ -16,7 +16,7 @@ canvas {
 .voice-bar {
   position: fixed;
   right: 20px;
-  bottom: 20px;
+  bottom: calc(44px + env(safe-area-inset-bottom, 0px));
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
@@ -153,7 +153,7 @@ canvas {
 .move-pad {
   position: fixed;
   right: 20px;
-  bottom: 72px;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   z-index: 20;
   display: grid;
   grid-template-columns: 30px 76px 30px;
@@ -298,7 +298,7 @@ canvas {
 .search-bar {
   position: fixed;
   right: 188px;
-  bottom: 72px;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   z-index: 20;
   display: flex;
   align-items: center;
@@ -338,7 +338,7 @@ canvas {
   .voice-bar {
     left: 12px;
     right: 12px;
-    bottom: 12px;
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px));
     max-width: none;
     justify-content: center;
     border-radius: 20px;
@@ -347,13 +347,13 @@ canvas {
 
   .move-pad {
     right: 12px;
-    bottom: 108px;
+    bottom: calc(124px + env(safe-area-inset-bottom, 0px));
   }
 
   .search-bar {
     left: 12px;
     right: auto;
-    bottom: 108px;
+    bottom: calc(124px + env(safe-area-inset-bottom, 0px));
     max-width: calc(100vw - 178px);
   }
 
@@ -369,13 +369,17 @@ canvas {
 }
 
 @media (max-height: 500px) {
+  .voice-bar {
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+
   .move-pad {
     transform: scale(0.86);
     transform-origin: bottom right;
-    bottom: 68px;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 
   .search-bar {
-    bottom: 68px;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 }
