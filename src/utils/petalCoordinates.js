@@ -373,6 +373,7 @@ export function buildFlower(entries, { seed = 11, density = 1 } = {}) {
     languages: langs.size,
     headBase,
     headAxis: axis,
+    sorryBounds: sorry.bounds,
     love,
     custom,
   }

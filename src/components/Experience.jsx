@@ -113,6 +113,7 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
       <CameraController
         cam={cam}
         uniforms={uniforms}
+        flower={flower}
         free={free}
         playId={playId}
         mode={mode}

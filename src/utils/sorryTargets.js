@@ -228,6 +228,7 @@ function renderPhraseAndEmoji(count, { phrase, lines, emoji, fontSize, emojiX, m
   const scaleX = 6.9 / W
   const scaleY = 2.95 / H
   const centerY = 4.7
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
 
   for (let i = 0; i < count; i++) {
     const pt = i < textQuota ? textSlots[i] : emojiSlots[i - textQuota]
@@ -237,9 +238,23 @@ function renderPhraseAndEmoji(count, { phrase, lines, emoji, fontSize, emojiX, m
     const wz = (rnd() - 0.5) * 0.09
     positions.set([wx, wy, wz], i * 3)
     colors.set([sr(pt[2]), sr(pt[3]), sr(pt[4])], i * 3)
+    if (wx < minX) minX = wx
+    if (wx > maxX) maxX = wx
+    if (wy < minY) minY = wy
+    if (wy > maxY) maxY = wy
   }
 
-  return { positions, colors }
+  const valid = Number.isFinite(minX) && Number.isFinite(minY)
+  const bounds = valid
+    ? {
+        centerX: (minX + maxX) * 0.5,
+        centerY: (minY + maxY) * 0.5,
+        width: Math.max(0.9, maxX - minX),
+        height: Math.max(0.6, maxY - minY),
+      }
+    : { centerX: 0, centerY, width: 6.2, height: 2.3 }
+
+  return { positions, colors, bounds }
 }
 
 /** Generates 3D particle positions and colors spelling "SORRY MAMMAM 🥺" with crisp sequential letters and balanced brightness. */
@@ -260,7 +275,7 @@ export function buildSorryTargets(count, seed = 77) {
 
 /** Generates 3D particle positions and colors spelling "Love you ❤️" plus Float DataTextures for GPU lookup. */
 export function buildLoveTargets(count, seed = 109) {
-  const { positions, colors } = renderPhraseAndEmoji(count, {
+  const { positions, colors, bounds } = renderPhraseAndEmoji(count, {
     phrase: 'Love you',
     emoji: '❤️',
     fontSize: 174,
@@ -299,7 +314,7 @@ export function buildLoveTargets(count, seed = 109) {
     return t
   }
 
-  return { size, posTex: makeTex(posData), colTex: makeTex(colData) }
+  return { size, posTex: makeTex(posData), colTex: makeTex(colData), bounds }
 }
 
 /** Allocates dual ping-pong GPU texture slots so consecutive custom texts morph cleanly like Sorry <-> Love You. */
@@ -377,7 +392,8 @@ export function updateCustomTargets(customSlot, count, rawInput, seed = 211) {
     boldTrack: 0.11,
   })
   if (res.empty) return
-  const { positions, colors } = res
+  const { positions, colors, bounds } = res
+  customSlot.bounds = bounds
 
   const posBuf = customSlot.posTex.image.data
   const colBuf = customSlot.colTex.image.data

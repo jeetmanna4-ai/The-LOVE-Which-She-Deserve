@@ -21,7 +21,7 @@ function stepRandom360(s, dt, currentPhi) {
  * default-on continuous pause-free random 360° movement toggled by the center 360° button,
  * center/D-pad zoom & directional movement, and smooth full reset on mode switch.
  */
-export default function CameraController({ cam, uniforms, free, playId, mode, customVer = 0, auto360 = true, moveRef, zoomDirRef, subjectRef }) {
+export default function CameraController({ cam, uniforms, flower, free, playId, mode, customVer = 0, auto360 = true, moveRef, zoomDirRef, subjectRef }) {
   const { camera, gl, size } = useThree()
   const controls = useRef()
   const target = useRef(new THREE.Vector3(0, 1, 0))
@@ -62,7 +62,7 @@ export default function CameraController({ cam, uniforms, free, playId, mode, cu
     if (modeChanged || (mode === 'custom' && verChanged)) {
       prevModeRef.current = mode
       prevCustomVerRef.current = customVer
-      resetTimerRef.current = 0.85
+      resetTimerRef.current = 1.0
       setUserControlled(true)
       if (moveRef?.current) {
         moveRef.current.x = 0
@@ -118,26 +118,49 @@ export default function CameraController({ cam, uniforms, free, playId, mode, cu
         offset.copy(camera.position).sub(controls.current.target)
         spherical.setFromVector3(offset)
 
-        // Smooth reset of zoom, elevation, and framing whenever switching modes
+        // Smooth reset of zoom, elevation, and framing whenever switching modes (auto zoom-in at proper aspect ratio for text modes)
         if (resetTimerRef.current > 0) {
           resetTimerRef.current = Math.max(0, resetTimerRef.current - safeDt)
-          const aspect = size.width / size.height
-          const stdDist = (mode === 'flower' ? 13.4 : 10.8) / Math.min(1, aspect * 0.95)
+          const aspect = Math.max(0.25, size.width / Math.max(1, size.height))
+          const halfFovTan = Math.tan(19 * DEG) // matches Canvas fov = 38°
+          let stdDist
+          let stdTargetX = 0
+          let stdTargetY = 3.55
+          if (mode === 'flower') {
+            stdDist = 13.4 / Math.min(1, aspect * 0.95)
+          } else {
+            const customSlot = customVer % 2 === 1 ? flower?.custom?.a : flower?.custom?.b
+            const bounds =
+              mode === 'sorry'
+                ? flower?.sorryBounds
+                : mode === 'love'
+                  ? flower?.love?.bounds
+                  : customSlot?.bounds
+            const b = bounds || { centerX: 0, centerY: 4.7, width: 6.1, height: 2.3 }
+            const fillW = aspect < 1 ? 0.86 : 0.76
+            const fillH = aspect < 1 ? 0.56 : 0.60
+            const distW = (b.width * 0.5) / (fillW * halfFovTan * aspect)
+            const distH = (b.height * 0.5) / (fillH * halfFovTan)
+            stdDist = THREE.MathUtils.clamp(Math.max(distW, distH), 3.4, 26)
+            stdTargetX = b.centerX
+            stdTargetY = b.centerY - 0.12
+          }
           const stdPhi = (mode === 'flower' ? 75 : 90) * DEG
-          const stdTargetY = mode === 'flower' ? 3.55 : 4.7
           const k = 1 - Math.exp(-safeDt * 6.5)
 
-          controls.current.target.lerp(tmp.set(0, stdTargetY, 0), k)
+          tmp.set(stdTargetX, stdTargetY, 0)
+          controls.current.target.lerp(tmp, k)
           spherical.radius = THREE.MathUtils.lerp(spherical.radius, stdDist, k)
           spherical.phi = THREE.MathUtils.lerp(spherical.phi, stdPhi, k)
           if (mode !== 'flower') {
             const dTheta = Math.atan2(Math.sin(0 - spherical.theta), Math.cos(0 - spherical.theta))
             spherical.theta += dTheta * k
           }
+          const doneTarget = controls.current.target.distanceTo(tmp) < 0.03
           const doneDist = Math.abs(spherical.radius - stdDist) < 0.05
           const donePhi = Math.abs(spherical.phi - stdPhi) < 0.015
           const doneTheta = mode === 'flower' || Math.abs(Math.atan2(Math.sin(spherical.theta), Math.cos(spherical.theta))) < 0.02
-          if (doneDist && donePhi && doneTheta) resetTimerRef.current = 0
+          if (doneTarget && doneDist && donePhi && doneTheta) resetTimerRef.current = 0
         } else if ((free || userControlled) && auto360 && mode === 'flower') {
           // Continuous pause-free random 360° movement around the flower
           const step = stepRandom360(spinRef.current, safeDt, spherical.phi)
