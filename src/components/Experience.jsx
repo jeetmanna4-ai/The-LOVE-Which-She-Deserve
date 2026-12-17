@@ -24,6 +24,7 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
   const [free, setFree] = useState(false)
   const prevModeRef = useRef(mode)
   const prevCustomVerRef = useRef(customVer)
+  const prevPlayIdRef = useRef(playId)
   const tlRef = useRef(null)
   const transitionTlRef = useRef(null)
   const subjectRef = useRef()
@@ -40,10 +41,18 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
   const cam = useMemo(() => ({}), [])
 
   useLayoutEffect(() => {
-    setFree(false)
+    const isReplay = playId > 0
+    setFree(isReplay)
     uniforms.uBlast.value = 0
+    uniforms.uSorry.value = 0
+    uniforms.uLove.value = 0
+    uniforms.uCustomA.value = 0
+    uniforms.uCustomB.value = 0
     transitionTlRef.current?.kill()
-    const tl = createGrowthTimeline(uniforms, cam, { onComplete: () => setFree(true) })
+    const dustNow = uniforms.uDust.value
+    const targetCam = isReplay ? {} : cam
+    const tl = createGrowthTimeline(uniforms, targetCam, { onComplete: () => setFree(true) })
+    if (isReplay) uniforms.uDust.value = dustNow
     tlRef.current = tl
     // Dev-only URL preview helpers (?seek=12&pause), disabled in production builds
     if (import.meta.env.DEV) {
@@ -65,8 +74,12 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
   useEffect(() => {
     const prev = prevModeRef.current
     const prevVer = prevCustomVerRef.current
+    const replayTriggered = prevPlayIdRef.current !== playId
     prevModeRef.current = mode
     prevCustomVerRef.current = customVer
+    prevPlayIdRef.current = playId
+
+    if (replayTriggered) return
 
     const hasCommandSwitch = prev !== mode || (mode === 'custom' && prevVer !== customVer)
     if (!hasCommandSwitch) return
@@ -112,7 +125,7 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
     return () => {
       trans.kill()
     }
-  }, [mode, customVer, uniforms])
+  }, [mode, customVer, playId, uniforms])
 
   useFrame((_, dt) => {
     uniforms.uTime.value += Math.min(dt, 0.05)

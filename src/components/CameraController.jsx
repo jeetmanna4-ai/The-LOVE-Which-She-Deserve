@@ -51,17 +51,23 @@ export default function CameraController({ cam, uniforms, flower, free, playId, 
     return nums.length === 4 && nums.every(Number.isFinite) && nums[0] >= 0.5 ? nums : null
   }, [])
 
-  // Only reset scripted growth camera on an explicit replay (R key)
+  // Reset flower position/offset on explicit replay (↺ or R) while preserving the live galaxy & camera angle
   useEffect(() => {
-    setUserControlled(false)
-    resetTimerRef.current = 0
     if (moveRef?.current) {
       moveRef.current.x = 0
       moveRef.current.y = 0
     }
     smoothMove.set(0, 0)
-    spinRef.current = { t: 0, az: 24 * DEG, phi: 75 * DEG, pA: Math.random() * 6.283, pB: Math.random() * 6.283, pC: Math.random() * 6.283 }
     if (subjectRef?.current) subjectRef.current.position.set(0, 0, 0)
+
+    if (playId === 0) {
+      setUserControlled(false)
+      resetTimerRef.current = 0
+      spinRef.current = { t: 0, az: 24 * DEG, phi: 75 * DEG, pA: Math.random() * 6.283, pB: Math.random() * 6.283, pC: Math.random() * 6.283 }
+    } else {
+      setUserControlled(true)
+      resetTimerRef.current = 1.4
+    }
   }, [playId, moveRef, subjectRef, smoothMove])
 
   // Always reset zoom, angle, target, and screen offset smoothly when switching between Flower / Sorry / Love You / Custom Text

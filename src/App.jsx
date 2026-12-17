@@ -290,7 +290,7 @@ export default function App() {
         gl={{ antialias: false, powerPreference: 'high-performance' }}
         camera={{ fov: 38, near: 0.005, far: 2000, position: [3, 2, 4] }}
       >
-        {data && <Experience key={playId} atlas={data.atlas} flower={data.flower} playId={playId} mode={mode} customVer={customVer} auto360={auto360} isCompact={isCompact} moveRef={moveRef} zoomDirRef={zoomDirRef} />}
+        {data && <Experience atlas={data.atlas} flower={data.flower} playId={playId} mode={mode} customVer={customVer} auto360={auto360} isCompact={isCompact} moveRef={moveRef} zoomDirRef={zoomDirRef} />}
       </Canvas>
 
       <form className="search-bar" autoComplete="off" onSubmit={handleCustomSearch} aria-label="Transform flower into custom uppercase text and emojis">
