@@ -1,0 +1,326 @@
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: #000003;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+canvas {
+  display: block;
+  touch-action: none;
+}
+
+.voice-bar {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(8, 5, 14, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 130, 140, 0.22);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+  color: #f6e7e9;
+  max-width: calc(100vw - 32px);
+}
+
+.voice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  color: #ffeaec;
+  background: rgba(225, 45, 65, 0.2);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.voice-btn:hover {
+  background: rgba(225, 45, 65, 0.34);
+}
+
+.voice-btn.listening {
+  background: rgba(215, 32, 56, 0.42);
+  box-shadow: 0 0 18px rgba(235, 48, 72, 0.5);
+}
+
+.voice-btn.secondary {
+  background: rgba(170, 195, 255, 0.14);
+  color: #e6eeff;
+}
+
+.voice-btn.secondary:hover {
+  background: rgba(170, 195, 255, 0.26);
+}
+
+.voice-btn.secondary.active {
+  background: rgba(225, 45, 65, 0.32);
+  color: #ffeaec;
+}
+
+.voice-input {
+  width: 196px;
+  border: 0;
+  outline: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff2f8;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 6px 10px;
+}
+
+.voice-input::placeholder {
+  color: rgba(246, 224, 236, 0.48);
+}
+
+.wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 14px;
+  padding: 0 3px;
+}
+
+.wave span {
+  display: block;
+  width: 2.5px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd6da, #ff4054);
+  animation: eqPulse 0.9s ease-in-out infinite;
+}
+
+.wave span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.wave span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.wave span:nth-child(4) {
+  animation-delay: 0.45s;
+}
+
+.wave span:nth-child(5) {
+  animation-delay: 0.6s;
+}
+
+@keyframes eqPulse {
+
+  0%,
+  100% {
+    height: 4px;
+    opacity: 0.55;
+  }
+
+  50% {
+    height: 14px;
+    opacity: 1;
+  }
+}
+
+.move-pad {
+  position: fixed;
+  right: 20px;
+  bottom: 72px;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 30px 76px 30px;
+  grid-template-rows: 30px 30px 30px;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 26px;
+  background: rgba(8, 5, 14, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 130, 140, 0.16);
+  box-shadow: none;
+}
+
+.zoom-center {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.zoom-btn {
+  width: 20px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(170, 195, 255, 0.18);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  color: rgba(230, 238, 255, 0.9);
+  background: rgba(170, 195, 255, 0.08);
+  transition: background 0.18s ease, transform 0.12s ease;
+  user-select: none;
+}
+
+.zoom-btn:hover {
+  background: rgba(170, 195, 255, 0.24);
+}
+
+.zoom-btn:active {
+  transform: scale(0.92);
+}
+
+.rotate-btn {
+  width: 30px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 130, 140, 0.22);
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  cursor: pointer;
+  color: rgba(255, 234, 236, 0.78);
+  background: rgba(225, 45, 65, 0.08);
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+  user-select: none;
+}
+
+.rotate-btn:hover {
+  background: rgba(225, 45, 65, 0.24);
+}
+
+.rotate-btn.active {
+  color: #fff2f4;
+  border-color: rgba(255, 130, 140, 0.55);
+  background: rgba(225, 45, 65, 0.34);
+  box-shadow: 0 0 10px rgba(235, 48, 72, 0.32);
+}
+
+.rotate-btn:active {
+  transform: scale(0.92);
+}
+
+.move-btn {
+  width: 30px;
+  height: 30px;
+  justify-self: center;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 130, 140, 0.18);
+  border-radius: 999px;
+  font-size: 10.5px;
+  line-height: 1;
+  cursor: pointer;
+  color: rgba(255, 234, 236, 0.9);
+  background: rgba(225, 45, 65, 0.08);
+  transition: background 0.18s ease, transform 0.12s ease;
+  user-select: none;
+}
+
+.move-btn:hover {
+  background: rgba(225, 45, 65, 0.24);
+}
+
+.move-btn:active {
+  transform: scale(0.92);
+}
+
+.move-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.move-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.move-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.move-down {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.search-bar {
+  position: fixed;
+  right: 188px;
+  bottom: 72px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border-radius: 999px;
+  background: rgba(8, 5, 14, 0.24);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 130, 140, 0.2);
+}
+
+.search-input {
+  width: 174px;
+  border: 0;
+  outline: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff2f8;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 6px 10px;
+}
+
+.search-input::placeholder {
+  color: rgba(246, 224, 236, 0.5);
+  text-transform: none;
+}
+
+.search-btn {
+  padding: 6px 12px;
+  font-size: 11.5px;
+}
+
+@media (max-width: 640px) {
+  .search-bar {
+    right: 20px;
+    bottom: 194px;
+  }
+
+  .search-input {
+    width: 150px;
+  }
+
+  .voice-input {
+    width: 140px;
+  }
+}
