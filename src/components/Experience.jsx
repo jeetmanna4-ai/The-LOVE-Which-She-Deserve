@@ -6,7 +6,7 @@ import TypographyFlower from './TypographyFlower'
 import GalaxyBackground from './GalaxyBackground'
 import ParticleSystem from './ParticleSystem'
 import CameraController from './CameraController'
-import { createGrowthTimeline, appendBlastToFlowerFlow } from '../animations/growthTimeline'
+import { createGrowthTimeline } from '../animations/growthTimeline'
 import { STEM } from '../utils/petalCoordinates'
 
 function Lighting() {
@@ -20,7 +20,7 @@ function Lighting() {
   )
 }
 
-export default function Experience({ atlas, flower, playId, mode, customVer = 0, auto360, moveRef, zoomDirRef }) {
+export default function Experience({ atlas, flower, playId, mode, customVer = 0, auto360, isCompact = false, moveRef, zoomDirRef }) {
   const [free, setFree] = useState(false)
   const prevModeRef = useRef(mode)
   const prevCustomVerRef = useRef(customVer)
@@ -31,7 +31,7 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
     () => ({
       uTime: { value: 0 }, uGrow: { value: 0 }, uAssemble: { value: 0 }, uBudScale: { value: 0.24 },
       uBloom: { value: 0 }, uLeaf: { value: 0 }, uLeafOpen: { value: 0 }, uSepal: { value: 0 }, uSepalOpen: { value: 0 }, uSway: { value: 0 }, uDust: { value: 0 },
-      uSorry: { value: 0 }, uLove: { value: 0 }, uCustomA: { value: 0 }, uCustomB: { value: 0 }, uBlast: { value: 0 }, uTextCarry: { value: 0 },
+      uSorry: { value: 0 }, uLove: { value: 0 }, uCustomA: { value: 0 }, uCustomB: { value: 0 }, uBlast: { value: 0 },
       uB0: { value: STEM.P0 }, uB1: { value: STEM.P1 }, uB2: { value: STEM.P2 }, uB3: { value: STEM.P3 },
       uHeadBase: { value: flower.headBase }, uHeadAxis: { value: flower.headAxis },
     }),
@@ -42,16 +42,17 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
   useLayoutEffect(() => {
     setFree(false)
     uniforms.uBlast.value = 0
-    uniforms.uTextCarry.value = 0
     transitionTlRef.current?.kill()
     const tl = createGrowthTimeline(uniforms, cam, { onComplete: () => setFree(true) })
     tlRef.current = tl
-    // dev helpers: ?seek=12 jumps into the growth, &pause freezes it there
-    const q = new URLSearchParams(window.location.search)
-    const seek = Number(q.get('seek'))
-    if (seek && playId === 0) {
-      tl.seek(seek)
-      if (q.has('pause')) tl.pause()
+    // Dev-only URL preview helpers (?seek=12&pause), disabled in production builds
+    if (import.meta.env.DEV) {
+      const q = new URLSearchParams(window.location.search)
+      const rawSeek = Number(q.get('seek'))
+      if (Number.isFinite(rawSeek) && rawSeek > 0 && playId === 0) {
+        tl.seek(Math.min(24, rawSeek))
+        if (q.has('pause')) tl.pause()
+      }
     }
     return () => {
       transitionTlRef.current?.kill()
@@ -72,17 +73,6 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
 
     transitionTlRef.current?.kill()
     const useSlotA = customVer % 2 === 1
-    const toFlower = mode === 'flower'
-    if (toFlower) tlRef.current?.kill()
-
-    // Continuous gap-free particle blast -> bottom pool collection -> bottom-up flower growth
-    const trans = gsap.timeline({
-      defaults: { overwrite: 'auto' },
-      onComplete: () => { if (toFlower) setFree(true) },
-    })
-    transitionTlRef.current = trans
-
-    trans.to(uniforms.uBlast, { value: 1, duration: 0.42, ease: 'sine.out' }, 0)
 
     const targetMorph = {
       uSorry: mode === 'sorry' ? 1 : 0,
@@ -90,20 +80,33 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
       uCustomA: mode === 'custom' && useSlotA ? 1 : 0,
       uCustomB: mode === 'custom' && !useSlotA ? 1 : 0,
     }
-    const morphStart = toFlower ? 0.16 : 0.18
-    const morphDur = toFlower ? 1.55 : 0.68
-    for (const [k, val] of Object.entries(targetMorph)) {
-      trans.to(uniforms[k], { value: val, duration: morphDur, ease: 'sine.inOut' }, morphStart)
-    }
 
-    if (toFlower) {
+    // Uniform blast -> reform transaction across every switch (Flower <-> Text and Text <-> Text)
+    const trans = gsap.timeline({ defaults: { overwrite: 'auto' } })
+    transitionTlRef.current = trans
+
+    if (mode === 'flower') {
       setFree(true)
-      appendBlastToFlowerFlow(trans, uniforms)
-    } else {
-      uniforms.uTextCarry.value = 0
+      tlRef.current?.kill()
+      uniforms.uDust.value = 1
+      uniforms.uGrow.value = 1
+      uniforms.uBudScale.value = 1
+      uniforms.uAssemble.value = 1
+      uniforms.uLeaf.value = 1
+      uniforms.uLeafOpen.value = 1
+      uniforms.uSepal.value = 1
+      uniforms.uSepalOpen.value = 0
+      uniforms.uBloom.value = 0
+      uniforms.uSway.value = 1
+      trans.to(uniforms.uSepalOpen, { value: 1, duration: 1.4, ease: 'power1.out' }, 1.1)
+      trans.to(uniforms.uBloom, { value: 1, duration: 2.8, ease: 'power1.out' }, 1.2)
     }
 
-    trans.to(uniforms.uBlast, { value: 0, duration: toFlower ? 1.5 : 1.15, ease: 'power2.inOut' }, 0.42)
+    trans.to(uniforms.uBlast, { value: 1, duration: 0.65, ease: 'power2.out' }, 0)
+    for (const [k, val] of Object.entries(targetMorph)) {
+      trans.to(uniforms[k], { value: val, duration: 1.15, ease: 'power2.inOut' }, 0.38)
+    }
+    trans.to(uniforms.uBlast, { value: 0, duration: 1.65, ease: 'power3.out' }, 0.68)
 
     return () => {
       trans.kill()
@@ -121,7 +124,7 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
       <group ref={subjectRef}>
         <TypographyFlower atlas={atlas} flower={flower} uniforms={uniforms} />
       </group>
-      <ParticleSystem uniforms={uniforms} />
+      <ParticleSystem uniforms={uniforms} count={isCompact ? 380 : 750} />
       <CameraController
         cam={cam}
         uniforms={uniforms}
@@ -135,8 +138,8 @@ export default function Experience({ atlas, flower, playId, mode, customVer = 0,
         zoomDirRef={zoomDirRef}
         subjectRef={subjectRef}
       />
-      <GalaxyBackground uniforms={uniforms} auto360={auto360} />
-      <EffectComposer multisampling={4}>
+      <GalaxyBackground uniforms={uniforms} auto360={auto360} mode={mode} starCount={isCompact ? 2000 : 3600} />
+      <EffectComposer multisampling={isCompact ? 0 : 4}>
         <Bloom mipmapBlur luminanceThreshold={0.86} luminanceSmoothing={0.2} intensity={0.34} radius={0.6} />
         <Vignette eskil={false} offset={0.28} darkness={0.52} />
       </EffectComposer>

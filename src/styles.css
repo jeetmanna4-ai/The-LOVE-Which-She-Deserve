@@ -48,6 +48,8 @@ canvas {
   color: #ffeaec;
   background: rgba(225, 45, 65, 0.2);
   transition: background 0.2s ease, box-shadow 0.2s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .voice-btn:hover {
@@ -57,6 +59,17 @@ canvas {
 .voice-btn.listening {
   background: rgba(215, 32, 56, 0.42);
   box-shadow: 0 0 18px rgba(235, 48, 72, 0.5);
+}
+
+.voice-btn.mic-off {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(246, 224, 236, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.voice-btn.mic-off:hover {
+  background: rgba(225, 45, 65, 0.24);
+  color: #ffeaec;
 }
 
 .voice-btn.secondary {
@@ -180,6 +193,8 @@ canvas {
   background: rgba(170, 195, 255, 0.08);
   transition: background 0.18s ease, transform 0.12s ease;
   user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .zoom-btn:hover {
@@ -241,6 +256,8 @@ canvas {
   background: rgba(225, 45, 65, 0.08);
   transition: background 0.18s ease, transform 0.12s ease;
   user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .move-btn:hover {
@@ -269,6 +286,13 @@ canvas {
 .move-down {
   grid-column: 2;
   grid-row: 3;
+}
+
+.move-reset {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .search-bar {
@@ -311,16 +335,47 @@ canvas {
 }
 
 @media (max-width: 640px) {
+  .voice-bar {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+    justify-content: center;
+    border-radius: 20px;
+    padding: 6px 8px;
+  }
+
+  .move-pad {
+    right: 12px;
+    bottom: 108px;
+  }
+
   .search-bar {
-    right: 20px;
-    bottom: 194px;
+    left: 12px;
+    right: auto;
+    bottom: 108px;
+    max-width: calc(100vw - 178px);
   }
 
   .search-input {
-    width: 150px;
+    width: 100%;
+    min-width: 84px;
   }
 
   .voice-input {
-    width: 140px;
+    flex: 1 1 120px;
+    width: 120px;
+  }
+}
+
+@media (max-height: 500px) {
+  .move-pad {
+    transform: scale(0.86);
+    transform-origin: bottom right;
+    bottom: 68px;
+  }
+
+  .search-bar {
+    bottom: 68px;
   }
 }

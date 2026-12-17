@@ -381,9 +381,10 @@ export function createCustomTexturePair(size = 256) {
 
 /** Parses arbitrary user search text (auto-uppercased) + any emojis and updates the GPU DataTextures cleanly. */
 export function updateCustomTargets(customSlot, count, rawInput, seed = 211) {
+  const safeInput = String(rawInput ?? '').replace(/[\u0000-\u001F\u007F]/g, '').slice(0, 80)
   const seg = typeof Intl !== 'undefined' && Intl.Segmenter
-    ? Array.from(new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(rawInput), (s) => s.segment)
-    : Array.from(rawInput)
+    ? Array.from(new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(safeInput), (s) => s.segment)
+    : Array.from(safeInput)
 
   const emojiRe = /\p{Extended_Pictographic}/u
   const emojis = []

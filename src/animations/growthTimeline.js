@@ -32,28 +32,3 @@ export function createGrowthTimeline(u, cam, { onComplete } = {}) {
     .to(u.uSway, { value: 1, duration: 5.0, ease: 'sine.inOut' }, 15.0)
   return tl
 }
-
-/**
- * Continuous collection & bloom when returning from any blasted text back to the flower:
- * blasted letter particles collect into the swirling bottom pool (`uTextCarry`) with zero disappearance
- * and stream upward from the bottom through stem, leaves, calyx, sepals, and blooming petals.
- */
-export function appendBlastToFlowerFlow(tl, u) {
-  const reset = {
-    uGrow: 0.06, uAssemble: 0, uBudScale: 0.24, uBloom: 0, uLeaf: 0, uLeafOpen: 0, uSepal: 0, uSepalOpen: 0, uSway: 0,
-  }
-  for (const [k, v] of Object.entries(reset)) u[k].value = v
-  u.uDust.value = 1
-  u.uTextCarry.value = 1
-
-  tl.to(u.uGrow, { value: 1, duration: 8.8, ease: 'none' }, 0.42)
-    .to(u.uBudScale, { value: 1, duration: 8.8, ease: 'none' }, 0.42)
-    .to(u.uAssemble, { value: 1, duration: 8.8, ease: 'none' }, 0.42)
-    .to(u.uSepal, { value: 1, duration: 8.2, ease: 'none' }, 0.78)
-    .to(u.uLeaf, { value: 1, duration: 6.5, ease: 'none' }, 2.5)
-    .to(u.uLeafOpen, { value: 1, duration: 5.8, ease: 'sine.inOut' }, 3.6)
-    .to(u.uTextCarry, { value: 0, duration: 1.2, ease: 'sine.out' }, 8.9)
-    .to(u.uSepalOpen, { value: 1, duration: 2.8, ease: 'power1.out' }, 8.5)
-    .to(u.uBloom, { value: 1, duration: 10.0, ease: 'power1.out' }, 8.6)
-    .to(u.uSway, { value: 1, duration: 4.8, ease: 'sine.inOut' }, 14.8)
-}

@@ -9,7 +9,7 @@ const vertex = /* glsl */ `
   attribute vec4 iPos0, iPos1, iTan0, iTan1, iNrm0, iNrm1, iHinge;
   attribute vec4 iUV, iShape, iFrom, iColor, iMeta;
 
-  uniform float uTime, uGrow, uAssemble, uBudScale, uBloom, uLeaf, uLeafOpen, uSepal, uSepalOpen, uSway, uSorry, uLove, uCustomA, uCustomB, uBlast, uTextCarry;
+  uniform float uTime, uGrow, uAssemble, uBudScale, uBloom, uLeaf, uLeafOpen, uSepal, uSepalOpen, uSway, uSorry, uLove, uCustomA, uCustomB, uBlast;
   uniform vec3 uB0, uB1, uB2, uB3, uHeadBase, uHeadAxis;
   uniform sampler2D uLovePosTex, uLoveColTex, uCustomAPosTex, uCustomAColTex, uCustomBPosTex, uCustomBColTex;
 
@@ -102,15 +102,10 @@ const vertex = /* glsl */ `
     vec3 surf = T * (p.x * sLen) + B * (p.y * sH)
               + N * (iShape.z * scale * 4.0 * p.x * p.x + iShape.w * scale * 4.0 * p.y * p.y);
 
-    // ---- the journey: a curved path from the surrounding dark (or the bottom blasted-letter pool) into place
+    // ---- the journey: a curved path from the surrounding dark into place
     float e = 1.0 - pow(max(0.0, 1.0 - local), 3.0);
-    vec3 baseO = target + iFrom.xyz;
-    if (baseO.y < 0.2) baseO.y = 0.2 + fract(seed * 13.0);
-    float poolA = seed * 6.28318 + uTime * (0.28 + 0.16 * fract(seed * 19.0));
-    float poolR = 0.85 + 3.15 * fract(seed * 23.0 + iFrom.w * 1.7);
-    float poolY = 0.18 + 1.85 * fract(seed * 31.0 + iFrom.w * 2.3) + 0.14 * sin(uTime * 1.1 + seed * 17.0);
-    vec3 poolO = vec3(cos(poolA) * poolR, poolY, sin(poolA) * poolR);
-    vec3 O = mix(baseO, poolO, uTextCarry);
+    vec3 O = target + iFrom.xyz;
+    if (O.y < 0.2) O.y = 0.2 + fract(seed * 13.0);
     vec3 swirl = vec3(sin(seed * 81.0), 0.4 + cos(seed * 37.0) * 0.5, cos(seed * 53.0)) * 0.9;
     vec3 C = mix(O, target, 0.45) + swirl + cross(normalize(target - O + 1e-5), vec3(0.0, 1.0, 0.0)) * 1.1;
     vec3 pos = (1.0 - e) * (1.0 - e) * O + 2.0 * (1.0 - e) * e * C + e * e * target;
@@ -118,14 +113,11 @@ const vertex = /* glsl */ `
     vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
     vec3 camUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
     float settle = smoothstep(0.55, 1.0, local);
-    float billMul = mix(scale, max(scale, 0.65), uTextCarry * (1.0 - local)) / max(scale, 1e-4);
-    vec3 bill = (camRight * p.x * sLen + camUp * p.y * sH) * billMul * mix(mix(0.35, 0.58, uTextCarry), 1.0, e);
+    vec3 bill = (camRight * p.x * sLen + camUp * p.y * sH) * mix(0.35, 1.0, e);
     vec3 wp = pos + mix(bill, surf, settle);
 
-    // Keep blasted text particles visibly swirling in the bottom pool until each one flows up into the flower
-    float carryVis = uTextCarry * (0.72 + 0.28 * (0.5 + 0.5 * sin(uTime * 1.8 + seed * 43.0)));
-    vVis = max(smoothstep(0.02, 0.45, local), carryVis);
-    vFly = max(1.0 - settle, uTextCarry * (1.0 - local) * 0.45);
+    vVis = smoothstep(0.02, 0.45, local);
+    vFly = 1.0 - settle;
 
     // ---- light: warm galactic core key, cool astral starlight bounce, cosmic rim
     vec3 worldWp = (modelMatrix * vec4(wp, 1.0)).xyz;
@@ -145,14 +137,6 @@ const vertex = /* glsl */ `
            + base * bounce * vec3(0.24, 0.36, 0.72) * 0.30
            + base * 0.05
            + mix(vec3(0.74, 0.84, 1.0), vec3(1.0, 0.86, 0.68), 0.5 + 0.5 * dot(N, L)) * rim * 0.25 * (0.35 + dot(base, vec3(0.33)));
-
-    // Bottom pool particles arriving from blasted text keep the matching crimson text palette and shift smoothly into flower hues as they rise
-    if (uTextCarry > 0.001) {
-      vec3 carryCrimson = mix(vec3(0.28, 0.004, 0.015), vec3(0.88, 0.045, 0.075), seed);
-      float poolWeight = uTextCarry * (1.0 - smoothstep(0.08, 0.82, local));
-      vColor = mix(vColor, carryCrimson, poolWeight);
-      vNeon = mix(vNeon, carryCrimson * 1.4, poolWeight);
-    }
 
     // ---- morph smoothly between flower, "sorry 🥺", "Love you ❤️", and custom ping-pong uppercase text + emoji
     float m = clamp(uSorry + uLove + uCustomA + uCustomB, 0.0, 1.0);
@@ -201,7 +185,7 @@ const vertex = /* glsl */ `
       vNeon = mix(vNeon, mCol * 1.38, s);
     }
 
-    // ---- Universal radial cosmic blast on every command change before assembling target shape
+    // ---- Radial cosmic blast when morphing into 3D text modes
     if (uBlast > 0.001) {
       float b = clamp(uBlast, 0.0, 1.0);
       vec3 rndDir = normalize(vec3(

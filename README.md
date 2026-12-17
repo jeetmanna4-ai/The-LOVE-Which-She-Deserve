@@ -29,8 +29,8 @@ An interactive 3D WebGL romantic typography experience built with **React**, **T
   2. A curved Bezier stem, calyx, and 3 green stem leaves unfold in sync with the stem growth.
   3. The red bud and 5 sepals form together; once collection reaches the top, the sepals shift to green and open right ahead of the red rose petals (`0.1s` offset) in one unbroken flow.
 - **Milky Way Cosmic Backdrop & Post-Processing:** Volumetric procedural Milky Way / nebula starfield (`GalaxyBackground`), 750 additive drifting stardust motes (`ParticleSystem`), soft bloom, and vignette (`EffectComposer`).
-- **3D Bold Extruded Morphing & Particle Blast Transitions:** Every command change (`Flower`, `Sorry`, `Love You`, or custom `Type anything`) triggers an explosive 3D radial particle blast (`uBlast`) before snapping cleanly into the target formation with automatic aspect-ratio zoom framing:
-  - **Flower Mode** (blasts existing text into cosmic sparks and replays the rose growth animation)
+- **3D Bold Extruded Morphing & Unified Blast Transitions:** Every command change (`Flower <-> Sorry <-> Love You <-> Custom Text`) triggers the same unhurried 3D radial particle blast (`uBlast`) before reforming cleanly into the target 3D bold formation with automatic aspect-ratio zoom framing and uninterrupted `360°` motion:
+  - **Flower Mode** (blasts & reforms smoothly directly into the blooming rose; click `↺` or press `R` anytime to replay the 24s initial growth)
   - **Sorry Mode** (`SORRY` / `MAMMAM` + pleading face `🥺` in bold 3D extruded rose crimson)
   - **Love You Mode** (`Love you` + glossy 3D red heart `❤️`)
   - **Custom Text & Emoji Mode** (ping-pong GPU float textures so consecutive custom phrases blast and reform cleanly from one into the next)
@@ -44,7 +44,7 @@ An interactive 3D WebGL romantic typography experience built with **React**, **T
 ### 1. Voice & Quick Command Bar (Bottom-Right)
 | Action | How to Trigger | Result |
 | :--- | :--- | :--- |
-| **Voice Commands** | Click **Mic** (auto-starts on load when permitted) and speak `flower` / `rose` / `bloom`, `sorry`, or `love` / `love you` | Executes immediately in real time without waiting for you to stop speaking |
+| **Voice Commands** | Click **Mic Off** to turn **Mic On** (OFF by default on load/reload), then speak `flower` / `rose` / `bloom`, `sorry`, or `love` / `love you` | Executes immediately in real time only while the microphone is enabled |
 | **Auto-Clear Text Box** | Type `flower`, `sorry`, or `love you` into the `FLOWER / SORRY / LOVE YOU` field | Executes automatically as soon as matched and clears the input so you can type the next command right away |
 | **Quick Buttons** | Click **Flower**, **Sorry**, or **Love You** | Switches mode immediately with a smooth morph transition |
 
@@ -63,7 +63,7 @@ An interactive 3D WebGL romantic typography experience built with **React**, **T
 | **Zoom In / Out** | Mouse wheel or `+` / `−` buttons in the center of the pad | Zooms smoothly in and out |
 | **360° Random Rotation** | Toggle the center `360°` button | Enables or pauses continuous random 360° motion for the flower, text modes, and Milky Way |
 | **Orbit / Pan** | Left-click drag / Touch drag | Freely inspect the rose and typography from any angle |
-| **Replay Growth** | Press `R` (outside text inputs) | Replays the full 24-second flower growth choreography from the start |
+| **Replay / Reset** | Press `R` (outside text inputs) or click `↺` inside the movement pad | Resets view and replays the full 24-second flower growth choreography from the beginning |
 | **Return to Flower** | Press `Escape` | Unfocuses an active input, or returns from text mode back to Flower mode |
 | **Timeline Debug Params** | Append `?seek=12` or `?seek=12&pause` to the URL | Jumps directly to a specific second of the growth timeline for inspection |
 

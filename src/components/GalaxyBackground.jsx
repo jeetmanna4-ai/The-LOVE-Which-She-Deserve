@@ -170,10 +170,12 @@ function blackbodyColor(seed) {
  *  - 3D parallax starfield concentrated along the galactic plane for true depth when orbiting
  *  - Soft distant cosmic nebula wisps drifting in 3D space
  */
-export default function GalaxyBackground({ uniforms, auto360 = true }) {
+export default function GalaxyBackground({ uniforms, auto360 = true, mode = 'flower', starCount = 3600 }) {
   const bgRef = useRef()
   const auto360Ref = useRef(auto360)
+  const modeRef = useRef(mode)
   auto360Ref.current = auto360
+  modeRef.current = mode
   const galSpinRef = useRef({
     t: 0, rx: 0, ry: 0, rz: 0,
     pA: Math.random() * 6.283, pB: Math.random() * 6.283, pC: Math.random() * 6.283,
@@ -182,20 +184,15 @@ export default function GalaxyBackground({ uniforms, auto360 = true }) {
     if (!bgRef.current) return
     const safeDt = Math.min(dt, 0.05)
     const s = galSpinRef.current
-    const textActive = THREE.MathUtils.clamp(
-      uniforms.uSorry.value + uniforms.uLove.value + uniforms.uCustomA.value + uniforms.uCustomB.value,
-      0,
-      1
-    )
 
     if (auto360Ref.current) {
-      if (textActive > 0.01) {
+      if (modeRef.current !== 'flower') {
         // Negative ry matches the rightward apparent galaxy sweep caused by +dTheta camera orbit in flower mode
         s.t += safeDt
         const omegaY = 0.28 + 0.14 * Math.sin(s.t * 0.24 + s.pA) + 0.08 * Math.cos(s.t * 0.41 + s.pB)
         const omegaX = 0.14 * Math.sin(s.t * 0.19 + s.pB)
         const omegaZ = 0.09 * Math.cos(s.t * 0.27 + s.pC)
-        s.ry -= omegaY * safeDt * textActive
+        s.ry -= omegaY * safeDt
         s.rx = THREE.MathUtils.lerp(s.rx, omegaX * 2.2, 1 - Math.exp(-safeDt * 1.5))
         s.rz = THREE.MathUtils.lerp(s.rz, omegaZ * 2.0, 1 - Math.exp(-safeDt * 1.5))
       } else {
@@ -221,7 +218,7 @@ export default function GalaxyBackground({ uniforms, auto360 = true }) {
   }, [uniforms])
 
   const [starGeo, starMat] = useMemo(() => {
-    const count = 3600
+    const count = starCount
     const pos = new Float32Array(count * 3)
     const col = new Float32Array(count * 3)
     const seed = new Float32Array(count)
@@ -295,7 +292,7 @@ export default function GalaxyBackground({ uniforms, auto360 = true }) {
       `,
     })
     return [g, m]
-  }, [uniforms])
+  }, [uniforms, starCount])
 
   const [nebulaGeo, nebulaMat] = useMemo(() => {
     const count = 80
@@ -373,7 +370,7 @@ export default function GalaxyBackground({ uniforms, auto360 = true }) {
       `,
     })
     return [g, m]
-  }, [uniforms])
+  }, [uniforms, starCount])
 
   useEffect(() => {
     return () => {

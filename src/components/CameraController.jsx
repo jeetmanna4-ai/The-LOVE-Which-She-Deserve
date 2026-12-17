@@ -37,10 +37,19 @@ export default function CameraController({ cam, uniforms, flower, free, playId, 
   const draggingRef = useRef(false)
   const prevModeRef = useRef(mode)
   const prevCustomVerRef = useRef(customVer)
-  const isPausedView = useMemo(() => new URLSearchParams(window.location.search).has('pause'), [])
+  const isPausedView = useMemo(
+    () => import.meta.env.DEV && new URLSearchParams(window.location.search).has('pause'),
+    []
+  )
   const spinRef = useRef({ t: 0, az: 24 * DEG, phi: 75 * DEG, pA: Math.random() * 6.283, pB: Math.random() * 6.283, pC: Math.random() * 6.283 })
 
-  const view = useMemo(() => new URLSearchParams(window.location.search).get('view')?.split(',').map(Number), [])
+  const view = useMemo(() => {
+    if (!import.meta.env.DEV) return null
+    const raw = new URLSearchParams(window.location.search).get('view')
+    if (!raw) return null
+    const nums = raw.split(',').map(Number)
+    return nums.length === 4 && nums.every(Number.isFinite) && nums[0] >= 0.5 ? nums : null
+  }, [])
 
   // Only reset scripted growth camera on an explicit replay (R key)
   useEffect(() => {
@@ -62,7 +71,7 @@ export default function CameraController({ cam, uniforms, flower, free, playId, 
     if (modeChanged || (mode === 'custom' && verChanged)) {
       prevModeRef.current = mode
       prevCustomVerRef.current = customVer
-      resetTimerRef.current = 1.45
+      resetTimerRef.current = mode === 'flower' ? 1.15 : 2.2
       setUserControlled(true)
       if (moveRef?.current) {
         moveRef.current.x = 0
@@ -145,25 +154,26 @@ export default function CameraController({ cam, uniforms, flower, free, playId, 
             stdTargetX = b.centerX
             stdTargetY = b.centerY - 0.12
           }
-          const stdPhi = (mode === 'flower' ? 75 : 83) * DEG
+          const stdPhi = 83 * DEG
           const stdTheta = 10 * DEG
-          const k = 1 - Math.exp(-safeDt * 6.5)
+          const k = 1 - Math.exp(-safeDt * (mode === 'flower' ? 4.8 : 3.4))
 
           tmp.set(stdTargetX, stdTargetY, 0)
           controls.current.target.lerp(tmp, k)
           spherical.radius = THREE.MathUtils.lerp(spherical.radius, stdDist, k)
-          spherical.phi = THREE.MathUtils.lerp(spherical.phi, stdPhi, k)
           if (mode !== 'flower') {
+            spherical.phi = THREE.MathUtils.lerp(spherical.phi, stdPhi, k)
             const dTheta = Math.atan2(Math.sin(stdTheta - spherical.theta), Math.cos(stdTheta - spherical.theta))
             spherical.theta += dTheta * k
           }
           const doneTarget = controls.current.target.distanceTo(tmp) < 0.03
           const doneDist = Math.abs(spherical.radius - stdDist) < 0.05
-          const donePhi = Math.abs(spherical.phi - stdPhi) < 0.015
+          const donePhi = mode === 'flower' || Math.abs(spherical.phi - stdPhi) < 0.015
           const doneTheta = mode === 'flower' || Math.abs(Math.atan2(Math.sin(stdTheta - spherical.theta), Math.cos(stdTheta - spherical.theta))) < 0.02
           if (doneTarget && doneDist && donePhi && doneTheta) resetTimerRef.current = 0
-        } else if ((free || userControlled) && auto360 && mode === 'flower') {
-          // Continuous pause-free random 360° movement around the flower
+        }
+        // Continuous pause-free 360° movement around the flower (never changes or pauses camera angle on text-to-flower transition)
+        if ((free || userControlled) && auto360 && mode === 'flower') {
           const step = stepRandom360(spinRef.current, safeDt, spherical.phi)
           spherical.theta += step.dTheta
           spherical.phi = step.nextPhi
