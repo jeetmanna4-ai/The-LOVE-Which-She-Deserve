@@ -190,16 +190,16 @@ export default function GalaxyBackground({ uniforms, auto360 = true }) {
 
     if (auto360Ref.current) {
       if (textActive > 0.01) {
-        // Smooth random 360° galaxy rotation behind text formations (Sorry, Love You, and Custom Search)
+        // Negative ry matches the rightward apparent galaxy sweep caused by +dTheta camera orbit in flower mode
         s.t += safeDt
         const omegaY = 0.28 + 0.14 * Math.sin(s.t * 0.24 + s.pA) + 0.08 * Math.cos(s.t * 0.41 + s.pB)
         const omegaX = 0.14 * Math.sin(s.t * 0.19 + s.pB)
         const omegaZ = 0.09 * Math.cos(s.t * 0.27 + s.pC)
-        s.ry += omegaY * safeDt * textActive
+        s.ry -= omegaY * safeDt * textActive
         s.rx = THREE.MathUtils.lerp(s.rx, omegaX * 2.2, 1 - Math.exp(-safeDt * 1.5))
         s.rz = THREE.MathUtils.lerp(s.rz, omegaZ * 2.0, 1 - Math.exp(-safeDt * 1.5))
       } else {
-        s.ry += safeDt * 0.003
+        s.ry -= safeDt * 0.003
         s.rx = THREE.MathUtils.lerp(s.rx, 0, 1 - Math.exp(-safeDt * 2.0))
         s.rz = THREE.MathUtils.lerp(s.rz, 0, 1 - Math.exp(-safeDt * 2.0))
       }
